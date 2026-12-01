@@ -6,7 +6,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build Auditarium Web",
-      "program": "${workspaceFolder}/UI/Auditarium.Web/bin/Debug/net10.0/Auditarium.Web.dll",
+      "program": "${workspaceFolder}/UI/Auditarium.Web/bin/Debug/net11.0/Auditarium.Web.dll",
       "cwd": "${workspaceFolder}/UI/Auditarium.Web",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
@@ -24,7 +24,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build Auditarium API",
-      "program": "${workspaceFolder}/UI/Auditarium.Api/bin/Debug/net10.0/Auditarium.Api.dll",
+      "program": "${workspaceFolder}/UI/Auditarium.Api/bin/Debug/net11.0/Auditarium.Api.dll",
       "cwd": "${workspaceFolder}/UI/Auditarium.Api",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
@@ -42,7 +42,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build Auditarium Demo Data",
-      "program": "${workspaceFolder}/Tools/Auditarium.DemoData/bin/Debug/net10.0/Auditarium.DemoData.dll",
+      "program": "${workspaceFolder}/Tools/Auditarium.DemoData/bin/Debug/net11.0/Auditarium.DemoData.dll",
       "cwd": "${workspaceFolder}/Tools/Auditarium.DemoData",
       "args": [
         "apply",
