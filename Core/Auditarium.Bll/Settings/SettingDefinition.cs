@@ -2,6 +2,7 @@
 namespace Auditarium.Bll.Settings;
 
 using Auditarium.Bll.Jobs;
+using System.Net.Mail;
 
 public sealed record SettingDefinition(
     string Key,
@@ -17,8 +18,15 @@ public sealed record SettingDefinition(
     IReadOnlyList<string>? AllowedValues = null);
 public static class SettingDefinitions
 {
+    public const string ContactName = "PublicInformation:Contact:Name";
+    public const string ContactEmail = "PublicInformation:Contact:Email";
+    public const string PrivacyNotice = "PublicInformation:PrivacyNotice";
+
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
+        new(ContactName, "string", "", true, v => v.Length <= 160, Category: "Öffentliche Informationen", DisplayName: "Kontakt: Name oder Organisation", DisplayOrder: 200),
+        new(ContactEmail, "string", "", true, v => v.Length == 0 || v.Length <= 254 && v.LastIndexOf('@') > 0 && MailAddress.TryCreate(v, out var address) && address.Address.Equals(v, StringComparison.OrdinalIgnoreCase), Category: "Öffentliche Informationen", DisplayName: "Kontakt: E-Mail-Adresse", DisplayOrder: 210),
+        new(PrivacyNotice, "string", "", true, v => v.Length <= 20000, Category: "Öffentliche Informationen", DisplayName: "Datenschutzerklärung des Betreibers", DisplayOrder: 220),
         new("Security:LocalPassword:MinimumLength", "int", "15", true, v => int.TryParse(v, out var n) && n is >= 12 and <= 128, Category: "Lokale Passwörter", DisplayName: "Mindestlänge", DisplayOrder: 10),
         new("Security:LocalPassword:MaximumLength", "int", "128", true, v => int.TryParse(v, out var n) && n is >= 12 and <= 1024, Category: "Lokale Passwörter", DisplayName: "Maximallänge", DisplayOrder: 20),
         new("Security:LocalLockout:FailedAttempts", "int", "5", true, v => int.TryParse(v, out var n) && n is >= 1 and <= 20, Category: "Lokale Kontosperre", DisplayName: "Erlaubte Fehlversuche", DisplayOrder: 30),

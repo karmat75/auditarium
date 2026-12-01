@@ -7,13 +7,14 @@ license texts must be rechecked whenever their version changes.
 
 | Component | Version | License |
 | --- | ---: | --- |
-| FluentValidation and DI extensions | 12.1.1 | Apache-2.0 |
+| FluentValidation and DI extensions | 12.2.0 | Apache-2.0 |
 | Mediator.Abstractions and Mediator.SourceGenerator | 3.0.2 | MIT |
-| Microsoft.AspNetCore.OpenApi | 10.0.12 | MIT |
-| OpenTelemetry packages | 1.18.0 / 1.18.0-beta.1 | Apache-2.0 |
+| Microsoft.AspNetCore.OpenApi | 11.0.0 | MIT |
+| OpenTelemetry packages | 1.19.1 / 1.19.0 / 1.18.0-beta.1 | Apache-2.0 |
 | Scriban | 7.4.0 | BSD-2-Clause |
 | xUnit (test only) | 2.9.3 | Apache-2.0 |
 | Bootstrap | 5.3.8 | MIT |
+| Popper (bundled with Bootstrap) | 2.x | MIT |
 | Bootstrap Icons | 1.13.1 | MIT |
 | AdminLTE | 4.9.1 | MIT |
 | Tabulator | 6.5.0 | MIT |

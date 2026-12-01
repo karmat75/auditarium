@@ -1,0 +1,30 @@
+@page "/components"
+@model Auditarium.Web.Pages.ComponentsModel
+@{ ViewData["Title"] = "Komponenten"; }
+<h1>Komponenten</h1>
+<p>Auditarium verwendet Open-Source-Komponenten. Diese Seite nennt wichtige Bausteine und die beim Build aufgelösten NuGet-Pakete.</p>
+<section class="aud-section mb-4" aria-labelledby="components-overview-heading">
+    <h2 id="components-overview-heading">Technische Grundlage</h2>
+    <div class="table-responsive"><table class="table aud-table">
+        <thead><tr><th>Komponente</th><th>Verwendung</th><th>Version</th><th>Lizenzinformationen</th></tr></thead>
+        <tbody>
+            <tr><td>Auditarium</td><td>Audit-Anwendung</td><td>—</td><td><a asp-page-handler="License" asp-route-name="auditarium">MIT</a></td></tr>
+            <tr><td>.NET</td><td>Laufzeitplattform</td><td>@Environment.Version</td><td><a href="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT">MIT</a></td></tr>
+            <tr><td>ASP.NET Core</td><td>Webanwendung und API</td><td>—</td><td><a href="https://github.com/dotnet/aspnetcore/blob/main/LICENSE.txt">MIT</a></td></tr>
+            <tr><td>Bootstrap</td><td>Oberfläche</td><td>5.3.8</td><td><a href="https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE">MIT</a></td></tr>
+            <tr><td>Popper</td><td>Positionierung, im Bootstrap-Bundle enthalten</td><td>—</td><td><a href="https://github.com/popperjs/popper-core/blob/v2.x/LICENSE.md">MIT</a></td></tr>
+            <tr><td>Bootstrap Icons</td><td>Symbole</td><td>1.13.1</td><td><a asp-page-handler="License" asp-route-name="bootstrap-icons">MIT</a></td></tr>
+            <tr><td>AdminLTE</td><td>Oberflächenlayout</td><td>4.9.1</td><td><a asp-page-handler="License" asp-route-name="adminlte">MIT</a></td></tr>
+            <tr><td>Tabulator</td><td>Tabellen und Baumansichten</td><td>6.5.0</td><td><a asp-page-handler="License" asp-route-name="tabulator">MIT</a></td></tr>
+        </tbody>
+    </table></div>
+    <p>Die Oberflächenkomponenten werden lokal ausgeliefert; zum Betrieb der Oberfläche ist kein CDN erforderlich. Lizenzinformationen externer Links werden erst beim Aufrufen vom jeweiligen Anbieter geladen.</p>
+</section>
+<details class="aud-section">
+    <summary>Aufgelöste NuGet-Pakete (@Model.Packages.Count)</summary>
+    <p>Die Liste stammt aus den Lockdateien von Web und API. „Direkt“ bezeichnet eine unmittelbare Abhängigkeit des jeweiligen Hosts, „Indirekt“ eine über weitere Projekte oder Pakete aufgelöste Abhängigkeit. Die Liste kann auch Entwicklungs- oder Build-Abhängigkeiten enthalten; nicht jedes Paket ist in jeder Installation aktiv. Lizenzangaben und weitere Hinweise stehen auf der jeweiligen Paketdetailseite.</p>
+    <div class="table-responsive"><table class="table aud-table">
+        <thead><tr><th>Paket</th><th>Version</th><th>Host</th><th>Abhängigkeit</th></tr></thead>
+        <tbody>@foreach (var package in Model.Packages) { <tr><td><a href="@($"https://www.nuget.org/packages/{Uri.EscapeDataString(package.Name)}/{Uri.EscapeDataString(package.Version)}")">@package.Name</a></td><td>@package.Version</td><td>@package.Host</td><td>@package.Kind</td></tr> }</tbody>
+    </table></div>
+</details>

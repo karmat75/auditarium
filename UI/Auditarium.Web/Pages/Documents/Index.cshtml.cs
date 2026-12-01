@@ -12,6 +12,7 @@ namespace Auditarium.Web.Pages.Documents;
 public sealed class IndexModel(IMediator mediator) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
+    [TempData] public string? StatusMessage { get; set; }
     public IReadOnlyList<DocumentListItem> Documents { get; private set; } = [];
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {

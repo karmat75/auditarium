@@ -1,22 +1,101 @@
 @page "/documents/{id:long}"
 @model Auditarium.Web.Pages.Documents.DetailsModel
 @{
-    ViewData["Title"] = Model.Input.Title;
+    ViewData["Title"] = Model.Document?.Title ?? "Regelwerk";
 }
-<h1>@Model.Input.Title</h1>
-<h2>Metadaten bearbeiten</h2>
-<partial name="_DocumentForm" model="Model.Input" />
-<h2>Katalogversionen</h2>
-<form method="post" asp-page-handler="CreateCatalog" class="aud-form"><div class="aud-form-field"><label asp-for="NewCatalogNotes">Hinweise für die neue DRAFT-Version</label><input asp-for="NewCatalogNotes" class="form-control" /></div><div class="aud-form-actions"><button type="submit" class="btn btn-primary">Neue DRAFT-Version</button></div></form>
-@if (Model.Catalogs.Count == 0) { <p class="aud-empty-state">Keine Katalogversion vorhanden.</p> }
-else { <div class="table-responsive"><table class="table aud-table"><thead><tr><th>Version</th><th>Zustand</th><th>DRAFT-Revision</th><th>Quelldatei</th></tr></thead><tbody>@foreach (var catalog in Model.Catalogs) { <tr><td><a asp-page="Catalog" asp-route-id="@catalog.CatalogVersionId">@catalog.VersionNumber</a></td><td><aud-status value="@catalog.CatalogState" /></td><td>@catalog.DraftRevision</td><td>@(catalog.HasSourceFile ? "Vorhanden" : "–")</td></tr> }</tbody></table></div> }
-@if (Model.CanDelete)
+<h1>@ViewData["Title"]</h1>
+@if (Model.StatusMessage is not null) { <p class="status-message" role="status">@Model.StatusMessage</p> }
+<div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div>
+@if (Model.Document is not null)
 {
-    <h2>Dokument löschen</h2>
-    <form method="post" asp-page-handler="Delete">
-        <input asp-for="DeleteInput.ConcurrencyVersion" type="hidden" />
-        <label asp-for="DeleteInput.Reason">Optionale Begründung</label>
-        <input asp-for="DeleteInput.Reason" />
-        <button type="submit">Dokument löschen</button>
-    </form>
+    <div class="aud-action-bar">
+        <a asp-page="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ms-1">Zurück zur Übersicht</span></a>
+        <a asp-page="Edit" asp-route-id="@Model.Document.DocumentId" class="btn btn-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="ms-1">Bearbeiten</span></a>
+        @if (Model.CanDelete)
+        {
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-document-modal">Regelwerk löschen</button>
+        }
+    </div>
+    <section class="aud-section" aria-labelledby="document-details-title">
+        <h2 id="document-details-title">Metadaten</h2>
+        <dl class="aud-detail-list">
+            <dt>Herausgeber</dt><dd>@(Model.Document.Publisher ?? "–")</dd>
+            <dt>Herausgeber-Version</dt><dd>@(Model.Document.Version ?? "–")</dd>
+            <dt>Veröffentlichungsdatum</dt><dd>@(Model.Document.PublicationDate?.ToString("dd.MM.yyyy") ?? "–")</dd>
+            <dt>Quelle</dt><dd>@(Model.Document.Source ?? "–")</dd>
+            <dt>Nutzungszustand</dt><dd><aud-status value="@Model.Document.UsageState" /></dd>
+            <dt>Begründung bei Außerbetriebnahme</dt><dd>@(Model.Document.UsageStateReason ?? "–")</dd>
+            <dt>Hinweise</dt><dd>@(Model.Document.Notes ?? "–")</dd>
+        </dl>
+    </section>
+    <section aria-labelledby="document-catalogs-title">
+        <h2 id="document-catalogs-title">Katalogversionen</h2>
+        <p>Eine neue Version wird zunächst als Entwurf angelegt.</p>
+        <div class="aud-action-bar">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#create-catalog-modal"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="ms-1">Katalogversion anlegen</span></button>
+        </div>
+        @if (Model.Catalogs.Count == 0)
+        {
+            <div class="aud-empty-state">Es sind noch keine Katalogversionen vorhanden.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table aud-table">
+                    <thead><tr><th>Version</th><th>Zustand</th><th>Entwurfsrevision</th><th>Quelldatei</th></tr></thead>
+                    <tbody>
+                    @foreach (var catalog in Model.Catalogs)
+                    {
+                        <tr><td><a asp-page="Catalog" asp-route-id="@catalog.CatalogVersionId">@catalog.VersionNumber</a></td><td><aud-status value="@catalog.CatalogState" /></td><td>@catalog.DraftRevision</td><td>@(catalog.HasSourceFile ? "Vorhanden" : "–")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div class="modal fade" id="create-catalog-modal" tabindex="-1" aria-labelledby="create-catalog-title" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <form method="post" asp-page-handler="CreateCatalog" class="aud-dialog-form">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="create-catalog-title">Katalogversion anlegen</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                <div class="modal-body"><label asp-for="NewCatalogNotes" class="form-label">Hinweise zum Entwurf (optional)</label><input asp-for="NewCatalogNotes" class="form-control" /></div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-primary">Entwurf anlegen</button></div>
+            </form>
+        </div></div>
+    </div>
+    @if (Model.CanDelete)
+    {
+        <div class="modal fade" id="delete-document-modal" tabindex="-1" aria-labelledby="delete-document-title" aria-hidden="true">
+            <div class="modal-dialog"><div class="modal-content">
+                <form method="post" asp-page-handler="Delete" class="aud-dialog-form">
+                    <div class="modal-header"><h2 class="modal-title fs-5" id="delete-document-title">Regelwerk löschen</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                    <div class="modal-body">
+                        <p>Das Regelwerk <strong>@Model.Document.Title</strong> wird gelöscht.</p>
+                        <label asp-for="DeleteInput.Reason" class="form-label">Begründung (optional)</label><input asp-for="DeleteInput.Reason" class="form-control" />
+                        <input asp-for="DeleteInput.ConcurrencyVersion" type="hidden" />
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-danger">Regelwerk löschen</button></div>
+                </form>
+            </div></div>
+        </div>
+    }
+    <noscript>
+        <section class="aud-section">
+            <h2>Katalogversion ohne JavaScript anlegen</h2>
+            <form method="post" asp-page-handler="CreateCatalog" class="aud-form">
+                <label for="catalog-notes-fallback">Hinweise zum Entwurf (optional)</label><input id="catalog-notes-fallback" name="NewCatalogNotes" class="form-control" value="@Model.NewCatalogNotes" />
+                <button type="submit" class="btn btn-primary">Entwurf anlegen</button>
+            </form>
+            @if (Model.CanDelete)
+            {
+                <h2>Regelwerk ohne JavaScript löschen</h2>
+                <p>Das Regelwerk <strong>@Model.Document.Title</strong> wird gelöscht.</p>
+                <form method="post" asp-page-handler="Delete" class="aud-form">
+                    <label for="delete-reason-fallback">Begründung (optional)</label><input id="delete-reason-fallback" name="DeleteInput.Reason" class="form-control" value="@Model.DeleteInput.Reason" />
+                    <input type="hidden" name="DeleteInput.ConcurrencyVersion" value="@Model.DeleteInput.ConcurrencyVersion" />
+                    <button type="submit" class="btn btn-danger">Regelwerk löschen</button>
+                </form>
+            }
+        </section>
+    </noscript>
 }

@@ -2,6 +2,9 @@
 @model Auditarium.Web.Pages.Documents.CreateModel
 @{
     ViewData["Title"] = "Regelwerk anlegen";
+    ViewData["CancelUrl"] = Url.Page("Index");
 }
 <h1>Regelwerk anlegen</h1>
-<partial name="_DocumentForm" model="Model.Input" />
+<section class="aud-section">
+    <partial name="_DocumentForm" model="Model.Input" />
+</section>

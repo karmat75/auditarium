@@ -1,0 +1,18 @@
+@model Auditarium.Web.Components.CatalogTreeView
+<ul class="aud-catalog-tree">
+    @foreach (var node in Model.Nodes)
+    {
+        <li>
+            <a asp-page="Catalog" asp-route-id="@Model.CatalogId" asp-route-SelectedElementId="@node.Element.ElementId" asp-fragment="catalog-detail" class="aud-catalog-tree-link @(node.Element.ElementId == Model.SelectedElementId ? "is-selected" : null)" aria-current="@(node.Element.ElementId == Model.SelectedElementId ? "true" : null)">
+                @(string.IsNullOrWhiteSpace(node.Element.Title) ? node.Element.Text : node.Element.Title)
+            </a>
+            @if (node.Children.Count > 0)
+            {
+                <details open>
+                    <summary>Unterelemente (@node.Children.Count)</summary>
+                    <partial name="_CatalogTree" model="new Auditarium.Web.Components.CatalogTreeView(node.Children, Model.CatalogId, Model.SelectedElementId)" />
+                </details>
+            }
+        </li>
+    }
+</ul>

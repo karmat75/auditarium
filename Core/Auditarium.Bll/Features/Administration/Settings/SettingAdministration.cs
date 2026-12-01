@@ -53,7 +53,7 @@ public sealed class SettingAdministrationHandler(IAuditariumDbContext db, IAppli
         if (!definition.UiEditable) return Failure("SETTING.READ_ONLY", ErrorType.Forbidden);
         var effective = await resolver.GetAsync(definition, ct);
         if (effective.IsExternallyOverridden) return Failure("SETTING.EXTERNALLY_OVERRIDDEN", ErrorType.Conflict);
-        if (!definition.IsValid(command.Value) || definition.Secret && string.IsNullOrEmpty(command.Value)) return Failure("SETTING.VALUE_INVALID");
+        if (command.Value is null || !definition.IsValid(command.Value) || definition.Secret && string.IsNullOrEmpty(command.Value)) return Failure("SETTING.VALUE_INVALID");
         var setting = await db.ApplicationSettings.SingleOrDefaultAsync(x => x.SettingKey == command.Key, ct);
         if (setting is null)
         {

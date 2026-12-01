@@ -143,6 +143,17 @@ Environment > Datenbank > appsettings > eingebauter Default
 Environment-Variablen sind damit der bewusste harte Override. Die
 Entwicklungsbeispiele zeigen die eingebauten Defaults zur Orientierung.
 
+Unter „Öffentliche Informationen“ können Administratoren einen Kontaktnamen,
+eine Kontakt-E-Mail-Adresse und die Datenschutzerklärung des Betreibers
+pflegen. Die Angaben sind leer vorbelegt; der öffentliche Kontakt-Link erscheint
+nur bei vorhandenem Namen und gültiger E-Mail-Adresse. Die Datenschutzerklärung
+wird als Klartext veröffentlicht. Sie muss die tatsächlichen rechtlichen und
+betrieblichen Gegebenheiten der Installation abdecken; die technischen
+Hinweise der Anwendung ersetzen sie nicht. Die zugehörigen Schlüssel sind
+`PublicInformation:Contact:Name`, `PublicInformation:Contact:Email` und
+`PublicInformation:PrivacyNotice` (mit dem üblichen Präfix `Auditarium:` für
+Konfigurationsdateien). Der Environment-Override gilt auch für diese Werte.
+
 | Einstellung | Default | Gültig |
 | --- | ---: | --- |
 | `Auditarium:Security:LocalPassword:MinimumLength` | 15 | 12–128 |

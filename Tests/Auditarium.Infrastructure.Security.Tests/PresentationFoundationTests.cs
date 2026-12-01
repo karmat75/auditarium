@@ -2,27 +2,161 @@
 using Auditarium.Api;
 using Auditarium.Bll.Abstractions.Identity;
 using Auditarium.Bll.Abstractions.Persistence;
+using Auditarium.Bll.Abstractions.Settings;
 using Auditarium.Bll.Features.Administration.Users;
+using Auditarium.Bll.Features.Catalog;
 using Auditarium.Bll.Features.Identity.LocalCredentials;
 using Auditarium.Bll.Features.Jobs;
 using Auditarium.Bll.Jobs;
 using Auditarium.Bll.Pipeline;
+using Auditarium.Bll.Settings;
 using Auditarium.Common.Results;
 using Auditarium.Web;
 using Auditarium.Web.Components;
 using Auditarium.Web.TagHelpers;
 using Auditarium.Web.Pages.Analysis;
+using Auditarium.Web.Pages.Documents;
+using Auditarium.Models.Catalog;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Text.Encodings.Web;
+using System.Reflection;
 using Xunit;
 
 namespace Auditarium.Infrastructure.Security.Tests;
 
 public sealed class PresentationFoundationTests
 {
+    [Fact]
+    public async Task Public_contact_requires_both_name_and_email()
+    {
+        var settings = new PublicSettingsStub(new Dictionary<string, string>
+        {
+            [SettingDefinitions.ContactName] = "Kontakt",
+            [SettingDefinitions.ContactEmail] = ""
+        });
+        Assert.Null(await PublicInformation.GetContactAsync(settings, CancellationToken.None));
+
+        settings.Values[SettingDefinitions.ContactEmail] = "kontakt@example.org";
+        var contact = await PublicInformation.GetContactAsync(settings, CancellationToken.None);
+        Assert.Equal("Kontakt", contact!.Name);
+        Assert.Equal("kontakt@example.org", contact.Email);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("kontakt@example.org", true)]
+    [InlineData("nicht gültig", false)]
+    [InlineData("Name <kontakt@example.org>", false)]
+    [InlineData("kontakt@example.org\nbcc:other@example.org", false)]
+    public void Contact_email_setting_accepts_only_an_address_or_empty_value(string value, bool valid)
+    {
+        var definition = SettingDefinitions.All.Single(item => item.Key == SettingDefinitions.ContactEmail);
+        Assert.Equal(valid, definition.IsValid(value));
+    }
+
+    [Fact]
+    public void Package_inventory_includes_web_and_api_packages_without_project_references()
+    {
+        var packages = PackageInventory.Load();
+        Assert.Contains(packages, package => package.Host == "Web" && package.Name == "FluentValidation");
+        Assert.Contains(packages, package => package.Host == "API" && package.Name == "Microsoft.AspNetCore.OpenApi");
+        Assert.DoesNotContain(packages, package => package.Name.StartsWith("auditarium.", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class PublicSettingsStub(Dictionary<string, string> values) : IApplicationSettingResolver
+    {
+        public Dictionary<string, string> Values { get; } = values;
+        public Task<EffectiveSetting> GetAsync(string key, CancellationToken cancellationToken = default)
+            => Task.FromResult(new EffectiveSetting(key, Values[key], SettingValueSource.Database, false));
+        public Task<EffectiveSetting> GetAsync(SettingDefinition definition, CancellationToken cancellationToken = default)
+            => GetAsync(definition.Key, cancellationToken);
+    }
+
+    [Fact]
+    public void Catalog_structure_preserves_hierarchy_and_sibling_order()
+    {
+        DocumentElementEditorItem Element(long id, long? parent, int order) => new(id, parent, order, $"Element {id}", null, null, 3, []);
+        var elements = new[] { Element(3, 1, 1), Element(4, null, 1), Element(2, 1, 0), Element(1, null, 0), Element(5, 2, 0) };
+
+        Assert.True(CatalogStructure.TryCreate(elements, out var roots));
+        Assert.Equal(new long[] { 1, 4 }, roots.Select(node => node.Element.ElementId));
+        Assert.Equal(new long[] { 2, 3 }, roots[0].Children.Select(node => node.Element.ElementId));
+        Assert.Equal(5, Assert.Single(roots[0].Children[0].Children).Element.ElementId);
+    }
+
+    [Fact]
+    public void Catalog_structure_rejects_disconnected_cycles_and_missing_parents()
+    {
+        var elements = new[]
+        {
+            new DocumentElementEditorItem(1, 2, 0, "A", null, null, 3, []),
+            new DocumentElementEditorItem(2, 1, 0, "B", null, null, 3, [])
+        };
+
+        Assert.False(CatalogStructure.TryCreate(elements, out _));
+        Assert.False(CatalogStructure.TryCreate([new DocumentElementEditorItem(3, 99, 0, "C", null, null, 3, [])], out _));
+    }
+
+    [Fact]
+    public async Task Catalog_move_does_not_send_a_command_when_order_binding_failed()
+    {
+        var mediator = DispatchProxy.Create<IMediator, DocumentMediatorProxy>();
+        ((DocumentMediatorProxy)mediator).Handle = request => request switch
+        {
+            GetCatalogEditorQuery => ValueTask.FromResult(Result<CatalogEditorDetails>.Success(new(new(7, 1, 1, CatalogState.Draft, 1, null, false, 1), [], []))),
+            _ => throw new InvalidOperationException($"Unexpected request: {request.GetType().Name}")
+        };
+        var model = new CatalogModel(mediator);
+        model.ModelState.AddModelError("ElementInput.SortOrder", "Invalid order");
+
+        var result = await model.OnPostMoveElementAsync(7, CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+    }
+
+    [Fact]
+    public async Task Document_create_does_not_send_a_command_when_model_binding_failed()
+    {
+        var mediator = DispatchProxy.Create<IMediator, DocumentMediatorProxy>();
+        var model = new CreateModel(mediator);
+        model.ModelState.AddModelError("PublicationDate", "Invalid date");
+
+        var result = await model.OnPostAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+    }
+
+    [Fact]
+    public async Task Document_edit_preserves_the_submitted_values_after_a_concurrency_conflict()
+    {
+        var mediator = DispatchProxy.Create<IMediator, DocumentMediatorProxy>();
+        ((DocumentMediatorProxy)mediator).Handle = request => request switch
+        {
+            UpdateDocumentCommand => ValueTask.FromResult(Result.Failure(new AppError("CATALOG.CONCURRENCY_CONFLICT", ErrorType.Conflict))),
+            GetDocumentQuery => ValueTask.FromResult(Result<DocumentDetails>.Success(new(7, "Gespeicherter Titel", null, null, null, null, DocumentUsageState.Active, null, null, 3))),
+            _ => throw new InvalidOperationException($"Unexpected request: {request.GetType().Name}")
+        };
+        var context = new DefaultHttpContext();
+        context.Request.Method = "POST";
+        var model = new EditModel(mediator)
+        {
+            PageContext = new PageContext { HttpContext = context },
+            Input = new DocumentInputModel { Title = "Meine Änderung", ConcurrencyVersion = 2 }
+        };
+
+        var result = await model.OnPostAsync(7, CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal("Meine Änderung", model.Input.Title);
+        Assert.Equal(2, model.Input.ConcurrencyVersion);
+        Assert.Contains(model.ModelState.Values.SelectMany(value => value.Errors), error => error.ErrorMessage.Contains("inzwischen geändert", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(Auditarium.Models.Catalog.AuditState.Draft, "Entwurf", "neutral")]
     [InlineData(Auditarium.Models.Catalog.AuditState.InProgress, "In Bearbeitung", "warning")]
@@ -375,6 +509,14 @@ public sealed class PresentationFoundationTests
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             if (File.Exists(Path.Combine(directory.FullName, "Auditarium.sln"))) return directory.FullName;
         throw new DirectoryNotFoundException("Could not locate the Auditarium repository root.");
+    }
+
+    public class DocumentMediatorProxy : DispatchProxy
+    {
+        public Func<object, object>? Handle { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            Handle?.Invoke(args![0]!) ?? throw new InvalidOperationException("Unexpected mediator request.");
     }
 
     private sealed class StubRouter(string? provider) : IAuthenticationRouter
