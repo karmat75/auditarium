@@ -42,6 +42,8 @@ body { margin: 0; color: var(--aud-text); background: var(--aud-bg-page); }
 .sidebar-menu .nav-link:hover, .sidebar-menu .nav-link:focus-visible { color: var(--aud-text); background: var(--aud-bg-elevated); }
 .sidebar-menu .nav-link.active { color: var(--aud-text); background: color-mix(in srgb, var(--aud-accent) 22%, transparent); }
 .sidebar-menu .nav-header { padding: 1.25rem .75rem .35rem; color: var(--aud-text-muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.sidebar-menu .aud-nav-admin-heading { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--aud-border); color: var(--aud-text); }
+.aud-nav-admin-heading .bi { margin-right: .4rem; }
 .shell-menu-toggle { color: var(--aud-text); text-decoration: none; }
 .shell-menu-toggle:hover, .shell-menu-toggle:focus-visible { color: var(--aud-accent); }
 .shell-icon-button, .shell-user-toggle { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.5rem; color: var(--aud-text); text-decoration: none; }
@@ -58,6 +60,11 @@ body { margin: 0; color: var(--aud-text); background: var(--aud-bg-page); }
 .breadcrumb a { color: var(--aud-accent); }
 .app-content { padding: 1.25rem 1rem 2rem; }
 .shell-content { max-width: 90rem; }
+.aud-footer { padding: .85rem 2rem; color: var(--aud-text-muted); background: var(--aud-bg-surface); border-top: 1px solid var(--aud-border); }
+.aud-footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; max-width: 90rem; margin: auto; font-size: .875rem; }
+.aud-footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.aud-footer a { color: var(--aud-accent); }
+.aud-preserve-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-content h1 { margin: 0 0 1.25rem; font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 650; }
 .app-content h2 { margin: 2rem 0 1rem; font-size: 1.25rem; font-weight: 650; }
 .app-content h3 { margin: 1.5rem 0 .75rem; font-size: 1.05rem; font-weight: 650; }
@@ -87,6 +94,9 @@ body { margin: 0; color: var(--aud-text); background: var(--aud-bg-page); }
 .aud-form-field { display: grid; gap: .35rem; }
 .aud-form-field > label, .aud-form legend { font-weight: 600; }
 .aud-form-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; padding-top: .25rem; }
+.app-content .modal form.aud-dialog-form { display: block; max-width: none; margin: 0; }
+.app-content .modal .modal-title { margin: 0; }
+.app-content .modal button.btn-close:not(.btn) { width: 1em; height: 1em; padding: .25em; background: transparent var(--bs-btn-close-bg) center / 1em auto no-repeat; border: 0; }
 .aud-validation-summary:empty, .validation-summary-valid { display: none; }
 .aud-validation-summary, .validation-summary-errors { padding: .75rem 1rem; color: #8b1a1a; background: color-mix(in srgb, #dc3545 12%, var(--aud-bg-surface)); border: 1px solid color-mix(in srgb, #dc3545 45%, var(--aud-border)); border-radius: .375rem; }
 .field-validation-error { display: block; color: #a61b1b; font-size: .875rem; }
@@ -136,6 +146,24 @@ body { margin: 0; color: var(--aud-text); background: var(--aud-bg-page); }
 .aud-inline-form .input-group { flex-wrap: nowrap; min-width: 16rem; }
 .aud-inline-form .form-control, .aud-inline-form .form-select { min-width: 0; max-width: none; margin-top: 0; }
 .aud-tree-item { margin-left: calc(var(--aud-tree-depth) * 1.5rem); }
+.aud-catalog-workspace { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.aud-catalog-navigation, .aud-catalog-detail { min-width: 0; }
+.aud-catalog-tree { list-style: none; padding: 0; margin: 0; }
+.aud-catalog-tree .aud-catalog-tree { padding-left: 1rem; border-left: 1px solid var(--aud-border); }
+.aud-catalog-tree li { margin: .25rem 0; }
+.aud-catalog-tree-link { display: block; padding: .4rem .55rem; border-radius: .375rem; overflow-wrap: anywhere; }
+.aud-catalog-tree-link.is-selected { color: var(--aud-text); background: var(--aud-bg-elevated); font-weight: 650; border-left: .2rem solid var(--aud-accent); }
+.aud-catalog-tree summary { padding: .25rem .55rem; color: var(--aud-text-muted); font-size: .875rem; cursor: pointer; }
+.aud-catalog-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: start; }
+.aud-catalog-content dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.aud-catalog-delete-preview { margin-top: 1rem; padding: 1rem; border: 1px solid #b02a37; border-radius: .5rem; }
+.aud-catalog-questions { margin-top: 1.5rem; border-top: 1px solid var(--aud-border); padding-top: 1rem; }
+.aud-catalog-question { padding: .75rem 0; border-bottom: 1px solid var(--aud-border); }
+.aud-catalog-question p { overflow-wrap: anywhere; }
+[data-bs-theme="dark"] :is(.aud-catalog-overview, .aud-catalog-workspace, .aud-catalog-modal) .btn-outline-secondary { --bs-btn-color: #d7dce2; --bs-btn-border-color: #8995a4; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #495665; }
+[data-bs-theme="dark"] :is(.aud-catalog-overview, .aud-catalog-workspace) .btn-outline-primary { --bs-btn-color: #a9cbff; --bs-btn-border-color: #8db4ee; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #365780; }
+[data-bs-theme="dark"] .aud-catalog-workspace .btn-outline-danger { --bs-btn-color: #ffb4bb; --bs-btn-border-color: #e7838c; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #9d1d2b; }
+@media (max-width: 991.98px) { .aud-catalog-workspace { grid-template-columns: 1fr; } }
 .secret-reveal, .status-message { padding: 1rem; background: var(--aud-bg-elevated); border: 1px solid var(--aud-border); border-radius: .5rem; }
 .aud-status { display: inline-flex; align-items: center; min-height: 1.75rem; padding: .2rem .55rem; border: 1px solid currentcolor; border-radius: 99rem; font-size: .8125rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .aud-status--neutral { color: var(--aud-text-muted); background: var(--aud-bg-elevated); }
@@ -153,4 +181,6 @@ body { margin: 0; color: var(--aud-text); background: var(--aud-bg-page); }
   .filter-form { grid-template-columns: 1fr; }
   .app-content-header { padding-top: 1rem; }
   .app-content { padding: 1rem .75rem 1.5rem; }
+  .aud-detail-list { grid-template-columns: 1fr; gap: .25rem; }
+  .aud-detail-list dd { margin-bottom: .75rem; }
 }

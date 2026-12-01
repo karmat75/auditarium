@@ -2,6 +2,7 @@
 @using Auditarium.Bll.Features.Identity.CurrentUser
 @using Auditarium.Web.Components
 @inject Auditarium.Bll.Abstractions.Identity.IPermissionEvaluator PermissionEvaluator
+@inject Auditarium.Bll.Abstractions.Settings.IApplicationSettingResolver Settings
 @inject Mediator.IMediator Mediator
 @{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -15,6 +16,7 @@
     var breadcrumbs = Breadcrumbs.For(currentPath, pageTitle);
     var currentUserProfile = isAuthenticated ? await Mediator.Send(new GetCurrentUserProfileQuery()) : null;
     var currentUserName = currentUserProfile?.IsSuccess == true ? currentUserProfile.Value!.DisplayName : "Benutzer";
+    var contact = await PublicInformation.GetContactAsync(Settings, Context.RequestAborted);
     bool IsCurrent(string prefix) => currentPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     string NavigationClass(string prefix) => IsCurrent(prefix) ? "nav-link active" : "nav-link";
 }
@@ -78,7 +80,7 @@
                     @if (permissions.Contains("Documents.Manage")) { <li class="nav-item"><a asp-page="/Documents/Index" class="@NavigationClass("/Documents")"><span>Regelwerke</span></a></li> }
                     @if (permissions.Any(permission => permission is "Users.Manage" or "Roles.Manage" or "Authentication.Manage" or "Settings.Manage" or "Maintenance.Jobs.Execute"))
                     {
-                        <li class="nav-header">Administration</li>
+                        <li class="nav-header aud-nav-admin-heading"><i class="bi bi-gear" aria-hidden="true"></i> Administration</li>
                         @if (permissions.Contains("Users.Manage")) { <li class="nav-item"><a asp-page="/Administration/Users/Index" class="@NavigationClass("/Administration/Users")"><span>Benutzer</span></a></li> }
                         @if (permissions.Contains("Roles.Manage")) { <li class="nav-item"><a asp-page="/Administration/Roles/Index" class="@NavigationClass("/Administration/Roles")"><span>Rollen</span></a></li> }
                         @if (permissions.Contains("Authentication.Manage")) { <li class="nav-item"><a asp-page="/Administration/AuthenticationProviders/Index" class="@NavigationClass("/Administration/AuthenticationProviders")"><span>Authentication Provider</span></a></li> }
@@ -95,6 +97,9 @@
             }
             <div class="app-content"><div class="container-fluid shell-content">@RenderBody()</div></div>
         </main>
+        <footer class="app-footer aud-footer">
+            <div class="aud-footer-inner"><span>Auditarium</span><nav aria-label="Informationen"><a asp-page="/Components">Komponenten</a><a asp-page="/Privacy">Datenschutz</a>@if (contact is not null) { <a asp-page="/Contact">Kontakt</a> }</nav></div>
+        </footer>
     </div>
     <script src="~/vendor/bootstrap/5.3.8/js/bootstrap.bundle.min.js" defer></script>
     <script src="~/vendor/adminlte/4.9.1/js/adminlte.min.js" defer></script>

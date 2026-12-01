@@ -1,0 +1,26 @@
+@page "/privacy"
+@model Auditarium.Web.Pages.PrivacyModel
+@{ ViewData["Title"] = "Datenschutz"; }
+<h1>Datenschutz</h1>
+<section class="aud-section mb-4" aria-labelledby="operator-privacy-heading">
+    <h2 id="operator-privacy-heading">Datenschutzerklärung des Betreibers</h2>
+    @if (string.IsNullOrWhiteSpace(Model.Notice))
+    {
+        <p>Der Betreiber hat für diese Installation noch keine Datenschutzerklärung hinterlegt. Die folgenden technischen Hinweise ersetzen keine betreiberspezifische Datenschutzerklärung.</p>
+    }
+    else
+    {
+        <div class="aud-preserve-lines">@Model.Notice</div>
+    }
+</section>
+<section class="aud-section" aria-labelledby="technical-privacy-heading">
+    <h2 id="technical-privacy-heading">Technische Hinweise zu Auditarium</h2>
+    <p>Diese Hinweise beschreiben Funktionen der Anwendung. Verantwortlicher, Zwecke und Rechtsgrundlagen der Verarbeitung sowie konkrete Aufbewahrungsfristen hängen vom Betrieb dieser Installation ab.</p>
+    <h3>Verarbeitete Daten</h3>
+    <p>Auditarium verwaltet Benutzerkonten, darunter Benutzername, Anzeigename und gegebenenfalls E-Mail-Adresse, sowie Rollen und Anmeldeinformationen. Lokale Passwörter werden als Hash gespeichert. Fachliche Auditdaten, Kommentare und hochgeladene Dokumente können weitere personenbezogene Angaben enthalten.</p>
+    <h3>Browser und Anmeldung</h3>
+    <p>Für die Anmeldung und den Schutz von Formularen verwendet die Anwendung technisch notwendige Cookies. Das Anmelde-Cookie hat eine Gültigkeit von acht Stunden, die sich bei Aktivität verlängern kann. Die gewählte Darstellung kann lokal im Browser gespeichert werden.</p>
+    <h3>Protokollierung und Betrieb</h3>
+    <p>Relevante Änderungen und bestimmte Sicherheitsereignisse werden protokolliert. Technische Diagnose und optional konfigurierter Telemetrieexport können weitere Betriebsdaten verarbeiten. Hosting, Netzwerkkomponenten und Sicherungen können zusätzliche Daten erfassen.</p>
+    <p>Aufbewahrung und Löschung hängen von den Einstellungen und Verfahren des Betreibers ab. Für Auskünfte und Betroffenenrechte wenden Sie sich an den Betreiber dieser Installation.</p>
+</section>

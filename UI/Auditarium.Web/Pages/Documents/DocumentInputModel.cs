@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 using Auditarium.Bll.Features.Catalog;
 using Auditarium.Models.Catalog;
+using System.ComponentModel.DataAnnotations;
 
 namespace Auditarium.Web.Pages.Documents;
 
 public sealed class DocumentInputModel
 {
+    [Required(ErrorMessage = "Geben Sie einen Titel für das Regelwerk ein.")]
     public string Title { get; set; } = string.Empty;
     public string? Publisher { get; set; }
     public string? Version { get; set; }

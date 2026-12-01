@@ -1,41 +1,180 @@
 @page "/catalog-versions/{id:long}"
 @model Auditarium.Web.Pages.Documents.CatalogModel
+@using Auditarium.Models.Catalog
 @{
-    ViewData["Title"] = $"Katalogversion {Model.Catalog.VersionNumber}";
+    var editor = Model.Editor;
+    var catalog = editor?.Catalog;
+    var selected = Model.SelectedElement;
+    var handler = Model.HttpContext.Request.Query["handler"].ToString();
+    var hasErrors = !ViewData.ModelState.IsValid;
+    var editSubmitted = hasErrors && handler == "UpdateElement" && Model.ElementInput.ElementId == selected?.ElementId;
+    var addSubmitted = hasErrors && handler == "AddElement";
+    var moveSubmitted = hasErrors && handler == "MoveElement" && Model.ElementInput.ElementId == selected?.ElementId;
+    ViewData["Title"] = catalog is null ? "Katalogversion" : $"Katalogversion {catalog.VersionNumber}";
 }
-<p><a asp-page="Details" asp-route-id="@Model.Catalog.DocumentId">Zurück zum Regelwerk</a></p>
-<h1>Katalogversion @Model.Catalog.VersionNumber</h1>
-<dl><dt>Zustand</dt><dd>@Model.Catalog.CatalogState</dd><dt>DRAFT-Revision</dt><dd>@Model.Catalog.DraftRevision</dd></dl>
-<form method="post" asp-page-handler="Copy"><input type="hidden" name="concurrencyVersion" value="@Model.Catalog.ConcurrencyVersion" /><button type="submit">Als neue Version kopieren</button></form>
-@if (Model.Catalog.CatalogState == Auditarium.Models.Catalog.CatalogState.Draft)
+<h1>@ViewData["Title"]</h1>
+<div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div>
+@if (catalog is not null && editor is not null)
 {
-    <form method="post" asp-page-handler="Ready"><input type="hidden" name="concurrencyVersion" value="@Model.Catalog.ConcurrencyVersion" /><button type="submit">Freigabe bestätigen (READY)</button></form>
-    <h2>Dokumentelemente und Fragen</h2>
-    <form method="post" asp-page-handler="AddElement">
-        <label asp-for="ElementInput.ParentElementId">Übergeordnetes Element</label><select asp-for="ElementInput.ParentElementId"><option value="">Oberste Ebene</option>@foreach (var item in Model.Editor.Elements) { <option value="@item.ElementId">@item.Title (@item.ElementId)</option> }</select>
-        <label asp-for="ElementInput.Title">Titel</label><input asp-for="ElementInput.Title" /><label asp-for="ElementInput.Text">Text</label><textarea asp-for="ElementInput.Text"></textarea><label asp-for="ElementInput.Notes">Hinweise</label><input asp-for="ElementInput.Notes" /><button type="submit">Element anlegen</button>
-    </form>
-    @foreach (var element in Model.Editor.Elements)
+    var draft = catalog.CatalogState == CatalogState.Draft;
+    <p><a asp-page="Details" asp-route-id="@catalog.DocumentId">Zurück zum Regelwerk</a></p>
+    <section class="aud-section aud-catalog-overview mb-4" aria-labelledby="catalog-overview-heading">
+        <h2 id="catalog-overview-heading" class="h5">Version im Überblick</h2>
+        <p><aud-status value="@catalog.CatalogState"></aud-status> <span class="ms-2">Entwurfsrevision @catalog.DraftRevision</span></p>
+        <div class="aud-action-bar">
+            <form method="post" asp-page-handler="Copy" class="aud-inline-form"><input type="hidden" name="concurrencyVersion" value="@catalog.ConcurrencyVersion" /><button class="btn btn-outline-secondary" type="submit">Als neue Version kopieren</button></form>
+            @if (draft)
+            {
+                <form method="post" asp-page-handler="Ready" class="aud-inline-form"><input type="hidden" name="concurrencyVersion" value="@catalog.ConcurrencyVersion" /><button class="btn btn-outline-primary" type="submit">Freigabe bestätigen</button></form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Draft" class="aud-inline-form"><input type="hidden" name="concurrencyVersion" value="@catalog.ConcurrencyVersion" /><button class="btn btn-outline-secondary" type="submit">Zurück zum Entwurf</button></form>
+            }
+            @if (catalog.HasSourceFile) { <a asp-page-handler="Download">Originaldokument herunterladen</a> }
+        </div>
+    </section>
+
+    <section aria-labelledby="structure-heading" class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div><h2 id="structure-heading" class="h4 mb-1">Dokumentstruktur</h2><p class="text-body-secondary mb-0">Wählen Sie ein Element aus, um seine Inhalte und Fragen anzuzeigen.</p></div>
+            @if (draft) { <button type="button" class="btn btn-primary aud-catalog-modal-trigger" data-bs-toggle="modal" data-bs-target="#addElementModal">Element hinzufügen</button> }
+        </div>
+        <div class="aud-catalog-workspace">
+            <nav class="aud-section aud-catalog-navigation" aria-label="Dokumentstruktur">
+                <h3 class="h6">Struktur <span class="text-body-secondary">(@editor.Elements.Count)</span></h3>
+                @if (Model.Structure.Count == 0) { <p class="text-body-secondary mb-0">Noch keine Elemente vorhanden.</p> }
+                else { <partial name="_CatalogTree" model="new Auditarium.Web.Components.CatalogTreeView(Model.Structure, catalog.CatalogVersionId, Model.SelectedElementId)" /> }
+            </nav>
+            <div id="catalog-detail" class="aud-section aud-catalog-detail">
+                @if (selected is null)
+                {
+                    <h3 class="h5">Kein Element ausgewählt</h3>
+                    <p class="text-body-secondary mb-0">@(draft ? "Fügen Sie ein Element hinzu, um die Struktur aufzubauen." : "Diese Version enthält noch keine Elemente.")</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div><h3 class="h5">@(string.IsNullOrWhiteSpace(selected.Title) ? "Element ohne Titel" : selected.Title)</h3><p class="text-body-secondary">Reihenfolge @selected.SortOrder · Gewicht @selected.Weight</p></div>
+                        @if (draft)
+                        {
+                            <div class="aud-catalog-actions aud-catalog-modal-trigger">
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editElementModal">Bearbeiten</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#moveElementModal">Verschieben</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#weightModal">Gewicht</button>
+                            </div>
+                        }
+                    </div>
+                    <dl class="aud-catalog-content">
+                        <dt>Text</dt><dd>@(string.IsNullOrWhiteSpace(selected.Text) ? "Kein Text hinterlegt." : selected.Text)</dd>
+                        <dt>Hinweise</dt><dd>@(string.IsNullOrWhiteSpace(selected.Notes) ? "Keine Hinweise hinterlegt." : selected.Notes)</dd>
+                    </dl>
+                    @if (draft)
+                    {
+                        <form method="post" asp-page-handler="PreviewDeleteElement" asp-route-SelectedElementId="@selected.ElementId" class="aud-inline-form">
+                            <input name="ElementInput.ElementId" type="hidden" value="@selected.ElementId" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Löschen prüfen</button>
+                        </form>
+                        @if (Model.DeletePreviewElementId == selected.ElementId && Model.DeletePreview is not null)
+                        {
+                            <div class="aud-catalog-delete-preview" role="alert">
+                                <h4 class="h6">Element endgültig löschen?</h4>
+                                <p>Zusätzlich werden @Model.DeletePreview.DescendantElementCount @(Model.DeletePreview.DescendantElementCount == 1 ? "untergeordnetes Element" : "untergeordnete Elemente"), @Model.DeletePreview.QuestionCount @(Model.DeletePreview.QuestionCount == 1 ? "Frage" : "Fragen") und @Model.DeletePreview.ScopeAssignmentCount @(Model.DeletePreview.ScopeAssignmentCount == 1 ? "Scope-Zuordnung" : "Scope-Zuordnungen") gelöscht.</p>
+                                <div class="aud-catalog-actions">
+                                    <form method="post" asp-page-handler="DeleteElement" asp-route-SelectedElementId="@selected.ElementId" class="aud-inline-form"><input name="ElementInput.ElementId" type="hidden" value="@selected.ElementId" /><button type="submit" class="btn btn-danger btn-sm">Löschen bestätigen</button></form>
+                                    <a asp-page="Catalog" asp-route-id="@catalog.CatalogVersionId" asp-route-SelectedElementId="@selected.ElementId" class="btn btn-outline-secondary btn-sm">Abbrechen</a>
+                                </div>
+                            </div>
+                        }
+                    }
+                    <section class="aud-catalog-questions" aria-labelledby="questions-heading">
+                        <h4 id="questions-heading" class="h6">Fragen (@selected.Questions.Count)</h4>
+                        @if (selected.Questions.Count == 0) { <p class="text-body-secondary">Keine Fragen vorhanden.</p> }
+                        @foreach (var question in selected.Questions)
+                        {
+                            <article class="aud-catalog-question">
+                                <p><strong>@question.SortOrder.</strong> @question.Text</p>
+                                @if (draft)
+                                {
+                                    var questionSubmitted = hasErrors && handler == "UpdateQuestion" && Model.QuestionInput.QuestionId == question.QuestionId;
+                                    <details open="@(questionSubmitted || (hasErrors && handler == "MoveQuestion" && Model.QuestionInput.QuestionId == question.QuestionId))"><summary>Frage bearbeiten oder sortieren</summary>
+                                        <form method="post" asp-page-handler="UpdateQuestion" asp-route-SelectedElementId="@selected.ElementId">
+                                            <input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" />
+                                            <input name="QuestionInput.VerificationHint" type="hidden" value="@question.VerificationHint" />
+                                            <input name="QuestionInput.EvidenceHint" type="hidden" value="@question.EvidenceHint" />
+                                            <input name="QuestionInput.Notes" type="hidden" value="@question.Notes" />
+                                            <label>Text <input name="QuestionInput.Text" value="@(questionSubmitted ? Model.QuestionInput.Text : question.Text)" required /></label>
+                                            <label>Geltungsbereiche <select name="QuestionInput.ScopeTypeIds" multiple required>@foreach (var scope in editor.ScopeTypes) { <option value="@scope.ScopeTypeId" selected="@((questionSubmitted ? Model.QuestionInput.ScopeTypeIds : question.ScopeTypeIds).Contains(scope.ScopeTypeId))">@scope.Name</option> }</select></label>
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Frage speichern</button>
+                                        </form>
+                                        <form method="post" asp-page-handler="MoveQuestion" asp-route-SelectedElementId="@selected.ElementId"><input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" /><label>Reihenfolge <input name="QuestionInput.SortOrder" type="number" min="0" value="@question.SortOrder" required /></label><button type="submit" class="btn btn-outline-secondary btn-sm">Frage sortieren</button></form>
+                                        <details><summary>Frage löschen</summary><p>Diese Frage wird endgültig gelöscht.</p><form method="post" asp-page-handler="DeleteQuestion" asp-route-SelectedElementId="@selected.ElementId"><input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" /><button type="submit" class="btn btn-danger btn-sm">Frage löschen bestätigen</button></form></details>
+                                    </details>
+                                }
+                            </article>
+                        }
+                        @if (draft)
+                        {
+                            <details open="@(hasErrors && handler == "AddQuestion")"><summary>Frage hinzufügen</summary><form method="post" asp-page-handler="AddQuestion" asp-route-SelectedElementId="@selected.ElementId"><input name="QuestionInput.ElementId" type="hidden" value="@selected.ElementId" /><label>Frage <input name="QuestionInput.Text" value="@(hasErrors && handler == "AddQuestion" ? Model.QuestionInput.Text : null)" required /></label><label>Geltungsbereiche <select name="QuestionInput.ScopeTypeIds" multiple required>@foreach (var scope in editor.ScopeTypes) { <option value="@scope.ScopeTypeId" selected="@(hasErrors && handler == "AddQuestion" && Model.QuestionInput.ScopeTypeIds.Contains(scope.ScopeTypeId))">@scope.Name</option> }</select></label><button type="submit" class="btn btn-outline-primary btn-sm">Frage anlegen</button></form></details>
+                        }
+                    </section>
+                }
+            </div>
+        </div>
+    </section>
+
+    @if (draft)
     {
-        <section><h3>@element.Title <small>Reihenfolge: @element.SortOrder, Gewicht: @element.Weight</small></h3><p>@element.Text</p>
-            <form method="post" asp-page-handler="UpdateElement"><input name="ElementInput.ElementId" type="hidden" value="@element.ElementId" /><label>Titel <input name="ElementInput.Title" value="@element.Title" /></label><label>Text <textarea name="ElementInput.Text">@element.Text</textarea></label><label>Hinweise <input name="ElementInput.Notes" value="@element.Notes" /></label><button type="submit">Element bearbeiten</button></form>
-            <form method="post" asp-page-handler="MoveElement"><input name="ElementInput.ElementId" type="hidden" value="@element.ElementId" /><label>Parent <select name="ElementInput.ParentElementId"><option value="">Oberste Ebene</option>@foreach (var candidate in Model.Editor.Elements.Where(x => x.ElementId != element.ElementId)) { <option value="@candidate.ElementId" selected="@(candidate.ElementId == element.ParentElementId)">@candidate.Title</option> }</select></label><label>Reihenfolge <input name="ElementInput.SortOrder" type="number" min="0" value="@element.SortOrder" /></label><button type="submit">Verschieben</button></form>
-            <form method="post" asp-page-handler="PreviewDeleteElement"><input name="ElementInput.ElementId" type="hidden" value="@element.ElementId" /><button type="submit">Löschen prüfen</button></form>
-            @if (Model.DeletePreviewElementId == element.ElementId && Model.DeletePreview is not null) { <p>Es werden @Model.DeletePreview.DescendantElementCount untergeordnete Elemente, @Model.DeletePreview.QuestionCount Fragen und @Model.DeletePreview.ScopeAssignmentCount Scope-Zuordnungen gelöscht.</p><form method="post" asp-page-handler="DeleteElement"><input name="ElementInput.ElementId" type="hidden" value="@element.ElementId" /><button type="submit">Löschen endgültig bestätigen</button></form> }
-            <form method="post" asp-page-handler="SetWeight"><input name="WeightInput.ElementId" type="hidden" value="@element.ElementId" /><label>Gewicht <select name="WeightInput.Weight">@for (var weight = 1; weight <= 5; weight++) { <option value="@weight" selected="@(weight == element.Weight)">@weight</option> }</select></label><button type="submit">Gewicht speichern</button></form>
-            @foreach (var question in element.Questions) { <div><strong>Frage @question.SortOrder:</strong> @question.Text <form method="post" asp-page-handler="UpdateQuestion"><input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" /><label>Text <input name="QuestionInput.Text" value="@question.Text" required /></label><label>Scopes <select name="QuestionInput.ScopeTypeIds" multiple required>@foreach (var scope in Model.Editor.ScopeTypes) { <option value="@scope.ScopeTypeId" selected="@(question.ScopeTypeIds.Contains(scope.ScopeTypeId))">@scope.Name</option> }</select></label><button type="submit">Frage bearbeiten</button></form><form method="post" asp-page-handler="MoveQuestion"><input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" /><label>Reihenfolge <input name="QuestionInput.SortOrder" type="number" min="0" value="@question.SortOrder" /></label><button type="submit">Frage sortieren</button></form><form method="post" asp-page-handler="DeleteQuestion"><input name="QuestionInput.QuestionId" type="hidden" value="@question.QuestionId" /><button type="submit">Frage löschen</button></form></div> }
-            <form method="post" asp-page-handler="AddQuestion"><input name="QuestionInput.ElementId" type="hidden" value="@element.ElementId" /><label>Frage <input name="QuestionInput.Text" required /></label><label>Scopes <select name="QuestionInput.ScopeTypeIds" multiple required>@foreach (var scope in Model.Editor.ScopeTypes) { <option value="@scope.ScopeTypeId">@scope.Name</option> }</select></label><button type="submit">Frage anlegen</button></form>
-        </section>
+        <details class="aud-section mb-3" open="@(Model.ImportReport is not null || (hasErrors && (handler == "ValidateImport" || handler == "ApplyImport")))"><summary>Katalogimport</summary>
+            <form method="post" asp-page-handler="ValidateImport"><label asp-for="ImportInput.PackageJson">Import Package (JSON)</label><textarea asp-for="ImportInput.PackageJson" required></textarea><button type="submit">Validieren und Vorschau anzeigen</button></form>
+            @if (Model.ImportReport is not null) { <section><h3>Importvorschau: @Model.ImportReport.Status</h3><p>@Model.ImportReport.RecognizedElementCount Elemente, @Model.ImportReport.RecognizedQuestionCount Fragen</p><ul>@foreach (var issue in Model.ImportReport.Errors) { <li>@issue.Code: @issue.Message</li> } @foreach (var issue in Model.ImportReport.Warnings) { <li>@issue.Code: @issue.Message</li> }</ul><form method="post" asp-page-handler="ApplyImport"><input type="hidden" asp-for="ImportInput.PackageJson" /><label asp-for="ImportInput.Mode">Übernahme</label><select asp-for="ImportInput.Mode"><option value="Full">Alle gültigen Wurzeln</option><option value="Partial">Ausgewählte Wurzeln</option></select>@foreach (var root in Model.ImportReport.ApplicableRoots) { <label><input type="checkbox" name="ImportInput.SelectedRootElementIds" value="@root.ElementId" /> @root.ElementId (@root.ElementCount Elemente)</label> }<button type="submit">Übernahme bewusst ausführen</button></form></section> }
+        </details>
+        <details class="aud-section" open="@(hasErrors && (handler == "Upload" || handler == "Remove"))"><summary>Originaldokument</summary>
+            <form method="post" enctype="multipart/form-data" asp-page-handler="Upload"><input type="hidden" name="concurrencyVersion" value="@catalog.ConcurrencyVersion" /><label for="sourceFile">PDF-Datei</label><input id="sourceFile" name="sourceFile" type="file" accept="application/pdf,.pdf" /><button type="submit">Hochladen oder ersetzen</button></form>
+            @if (catalog.HasSourceFile) { <form method="post" asp-page-handler="Remove"><input type="hidden" name="concurrencyVersion" value="@catalog.ConcurrencyVersion" /><button type="submit">Originaldokument entfernen</button></form> }
+        </details>
+
+        <div class="modal fade aud-catalog-modal" id="addElementModal" tabindex="-1" aria-labelledby="addElementTitle" data-open-on-load="@(addSubmitted ? "true" : null)">
+            <div class="modal-dialog"><div class="modal-content"><form method="post" asp-page-handler="AddElement" asp-route-SelectedElementId="@Model.SelectedElementId" class="aud-dialog-form">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="addElementTitle">Element hinzufügen</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                <div class="modal-body aud-form">
+                    @if (addSubmitted) { <div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div> }
+                    <label for="addParent">Übergeordnetes Element</label><select id="addParent" class="form-select" name="ElementInput.ParentElementId"><option value="">Oberste Ebene</option>@foreach (var item in editor.Elements) { <option value="@item.ElementId" selected="@(item.ElementId == (addSubmitted ? Model.ElementInput.ParentElementId : selected?.ElementId))">@(item.Title ?? item.Text)</option> }</select>
+                    <label for="addTitle">Titel</label><input id="addTitle" class="form-control" name="ElementInput.Title" value="@(addSubmitted ? Model.ElementInput.Title : null)" />
+                    <label for="addText">Text</label><textarea id="addText" class="form-control" name="ElementInput.Text">@(addSubmitted ? Model.ElementInput.Text : null)</textarea>
+                    <label for="addNotes">Hinweise</label><textarea id="addNotes" class="form-control" name="ElementInput.Notes">@(addSubmitted ? Model.ElementInput.Notes : null)</textarea>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary aud-catalog-modal-trigger" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-primary">Element anlegen</button></div>
+            </form></div></div>
+        </div>
+        @if (selected is not null)
+        {
+            <div class="modal fade aud-catalog-modal" id="editElementModal" tabindex="-1" aria-labelledby="editElementTitle" data-open-on-load="@(editSubmitted ? "true" : null)"><div class="modal-dialog"><div class="modal-content"><form method="post" asp-page-handler="UpdateElement" asp-route-SelectedElementId="@selected.ElementId" class="aud-dialog-form">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="editElementTitle">Element bearbeiten</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                <div class="modal-body aud-form"><input name="ElementInput.ElementId" type="hidden" value="@selected.ElementId" />
+                    @if (editSubmitted) { <div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div> }
+                    <label for="editTitle">Titel</label><input id="editTitle" class="form-control" name="ElementInput.Title" value="@(editSubmitted ? Model.ElementInput.Title : selected.Title)" />
+                    <label for="editText">Text</label><textarea id="editText" class="form-control" name="ElementInput.Text">@(editSubmitted ? Model.ElementInput.Text : selected.Text)</textarea>
+                    <label for="editNotes">Hinweise</label><textarea id="editNotes" class="form-control" name="ElementInput.Notes">@(editSubmitted ? Model.ElementInput.Notes : selected.Notes)</textarea>
+                </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary aud-catalog-modal-trigger" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+            </form></div></div></div>
+            <div class="modal fade aud-catalog-modal" id="moveElementModal" tabindex="-1" aria-labelledby="moveElementTitle" data-open-on-load="@(moveSubmitted ? "true" : null)"><div class="modal-dialog"><div class="modal-content"><form method="post" asp-page-handler="MoveElement" asp-route-SelectedElementId="@selected.ElementId" class="aud-dialog-form">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="moveElementTitle">Element verschieben</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                <div class="modal-body aud-form"><input name="ElementInput.ElementId" type="hidden" value="@selected.ElementId" />
+                    @if (moveSubmitted) { <div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div> }
+                    <label for="moveParent">Übergeordnetes Element</label><select id="moveParent" class="form-select" name="ElementInput.ParentElementId"><option value="">Oberste Ebene</option>@foreach (var item in editor.Elements.Where(item => item.ElementId != selected.ElementId)) { <option value="@item.ElementId" selected="@(item.ElementId == (moveSubmitted ? Model.ElementInput.ParentElementId : selected.ParentElementId))">@(item.Title ?? item.Text)</option> }</select>
+                    <label for="moveOrder">Reihenfolge (beginnend bei 0)</label><input id="moveOrder" class="form-control" name="ElementInput.SortOrder" type="number" min="0" value="@(moveSubmitted ? ViewData.ModelState["ElementInput.SortOrder"]?.AttemptedValue ?? Model.ElementInput.SortOrder.ToString() : selected.SortOrder.ToString())" required />
+                </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary aud-catalog-modal-trigger" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-primary">Verschieben</button></div>
+            </form></div></div></div>
+            <div class="modal fade aud-catalog-modal" id="weightModal" tabindex="-1" aria-labelledby="weightTitle" data-open-on-load="@(hasErrors && handler == "SetWeight" ? "true" : null)"><div class="modal-dialog"><div class="modal-content"><form method="post" asp-page-handler="SetWeight" asp-route-SelectedElementId="@selected.ElementId" class="aud-dialog-form">
+                <div class="modal-header"><h2 class="modal-title fs-5" id="weightTitle">Gewicht ändern</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+                <div class="modal-body aud-form"><input name="WeightInput.ElementId" type="hidden" value="@selected.ElementId" />@if (hasErrors && handler == "SetWeight") { <div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div> }<label for="weight">Gewicht</label><select id="weight" class="form-select" name="WeightInput.Weight">@for (var weight = 1; weight <= 5; weight++) { <option value="@weight" selected="@(weight == (hasErrors && handler == "SetWeight" ? Model.WeightInput.Weight : selected.Weight))">@weight</option> }</select></div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary aud-catalog-modal-trigger" data-bs-dismiss="modal">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+            </form></div></div></div>
+        }
+        @section Scripts {
+            <script src="~/js/catalog.js" asp-append-version="true" defer></script>
+        }
+        <noscript><style>.aud-catalog-modal-trigger, .aud-catalog-modal .btn-close { display: none !important; } .aud-catalog-modal.modal { display: block; position: static; opacity: 1; height: auto; overflow: visible; } .aud-catalog-modal .modal-dialog { transform: none !important; max-width: none; margin: 1rem 0; }</style></noscript>
     }
-    <h2>Katalogimport</h2>
-    <form method="post" asp-page-handler="ValidateImport"><label asp-for="ImportInput.PackageJson">Import Package (JSON)</label><textarea asp-for="ImportInput.PackageJson" required></textarea><button type="submit">Validieren und Vorschau anzeigen</button></form>
-    @if (Model.ImportReport is not null) { <section><h3>Importvorschau: @Model.ImportReport.Status</h3><p>@Model.ImportReport.RecognizedElementCount Elemente, @Model.ImportReport.RecognizedQuestionCount Fragen</p><ul>@foreach (var issue in Model.ImportReport.Errors) { <li>@issue.Code: @issue.Message</li> } @foreach (var issue in Model.ImportReport.Warnings) { <li>@issue.Code: @issue.Message</li> }</ul><form method="post" asp-page-handler="ApplyImport"><input type="hidden" asp-for="ImportInput.PackageJson" /><label asp-for="ImportInput.Mode">Übernahme</label><select asp-for="ImportInput.Mode"><option value="Full">Alle gültigen Wurzeln</option><option value="Partial">Ausgewählte Wurzeln</option></select>@foreach (var root in Model.ImportReport.ApplicableRoots) { <label><input type="checkbox" name="ImportInput.SelectedRootElementIds" value="@root.ElementId" /> @root.ElementId (@root.ElementCount Elemente)</label> }<button type="submit">Übernahme bewusst ausführen</button></form></section> }
-    <h2>Originaldokument</h2>
-    <form method="post" enctype="multipart/form-data" asp-page-handler="Upload"><input type="hidden" name="concurrencyVersion" value="@Model.Catalog.ConcurrencyVersion" /><label for="sourceFile">PDF-Datei</label><input id="sourceFile" name="sourceFile" type="file" accept="application/pdf,.pdf" /><button type="submit">Hochladen oder ersetzen</button></form>
-    @if (Model.Catalog.HasSourceFile) { <form method="post" asp-page-handler="Remove"><input type="hidden" name="concurrencyVersion" value="@Model.Catalog.ConcurrencyVersion" /><button type="submit">Originaldokument entfernen</button></form> }
 }
-else
-{
-    <form method="post" asp-page-handler="Draft"><input type="hidden" name="concurrencyVersion" value="@Model.Catalog.ConcurrencyVersion" /><button type="submit">Zurück zu DRAFT</button></form>
-}
-@if (Model.Catalog.HasSourceFile) { <p><a asp-page-handler="Download">Originaldokument herunterladen</a></p> }

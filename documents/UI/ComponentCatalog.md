@@ -7,6 +7,7 @@ Lebende Sammlung bewährter **Muster und Referenzen**. Ein Muster ist nicht auto
 | Baustein / Muster | Reifegrad | Einsatz / Referenz |
 | --- | --- | --- |
 | Seitenrahmen, Navigation, Titel | Etabliert | Gemeinsames Razor-/AdminLTE-Layout |
+| Fußzeile und öffentliche Informationen | Erprobt | Komponenten, technische Datenschutzhinweise und Betreibertext; Kontakt nur bei vollständig konfigurierten Angaben |
 | Theme und Design-Tokens | Etabliert | Bootstrap/AdminLTE, LIGHT/DARK/SYSTEM; Vendor-Dateien unverändert |
 | Tabulator Data Grid | Etabliert | Flache nichttriviale Sammlungen, ggf. Paging/Sortieren/Filtern |
 | Tabulator Tree Grid | Etabliert | Nur echte Hierarchien; Parent-/Child-Kontext und Such-/Sortierverhalten erhalten; Audit Units |
@@ -14,11 +15,12 @@ Lebende Sammlung bewährter **Muster und Referenzen**. Ein Muster ist nicht auto
 | Direkte Zeilenaktionen | Erprobt | Details, Bearbeiten, Löschen; zugänglich und berechtigungsgesteuert |
 | Read-only Details und getrenntes Edit | Erprobt | Audit Units; pro Fachablauf auf Eignung prüfen |
 | Formularaktionen und Navigation | Erprobt | Speichern, Abbrechen ohne POST, Zurück; Ziel pro Workflow festlegen |
+| Kontextdialoge für kleine Aktionen | Erprobt | Regelwerke: Katalogversion anlegen und Löschen mit Bestätigung; serverseitige Fehlermeldungen und Formulare ohne JavaScript bleiben verfügbar |
 | Status-Badges | Erprobt | **Sichtbarer Text** zusätzlich zur Farbe, barrierearm und themefähig; `aud-status` |
 | Tastaturbedienbare Hierarchie | Erprobt | Fokus, Enter/Leertaste, korrektes `aria-expanded` |
 | Baumzustand erhalten | Erprobt | Expand/Collapse und Scrollposition bei Sortierung |
 | Export und Print | Erprobt | CSV/JSON/Druck bei geeigneten Daten und klarer Semantik |
-| Dokumentstruktur-Editor | Offen | Erst bei Dokumentstruktur konkret entwerfen |
+| Dokumentstruktur-Editor | Erprobt | Aufklappbare Hierarchienavigation mit Detailbereich; auf Tablets bei wenig Platz untereinander. Elementaktionen in Dialogen, Löschen mit serverseitiger Auswirkungsprüfung und ausdrücklicher Bestätigung |
 
 ## Pflege und Entscheidungen
 

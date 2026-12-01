@@ -1,0 +1,18 @@
+@page "/documents/{id:long}/edit"
+@model Auditarium.Web.Pages.Documents.EditModel
+@{
+    ViewData["Title"] = "Regelwerk bearbeiten";
+    ViewData["CancelUrl"] = Url.Page("Details", new { id = Model.DocumentId });
+}
+<h1>Regelwerk bearbeiten</h1>
+@if (Model.DocumentFound)
+{
+    <section class="aud-section">
+        <partial name="_DocumentForm" model="Model.Input" />
+    </section>
+}
+else
+{
+    <div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div>
+    <a asp-page="Index" class="btn btn-outline-secondary">Zurück zur Übersicht</a>
+}

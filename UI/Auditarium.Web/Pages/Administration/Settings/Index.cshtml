@@ -1,12 +1,25 @@
 @page "/administration/settings"
 @model Auditarium.Web.Pages.Administration.Settings.IndexModel
-@{ ViewData["Title"] = "Einstellungen"; }
-<h1>Einstellungen</h1><div asp-validation-summary="All"></div>
-<div class="table-responsive"><table class="table aud-table"><thead><tr><th>Setting</th><th>Configured Value</th><th>Effective Value</th><th>Source</th><th>Zustand</th><th>Aktion</th></tr></thead><tbody>
-@foreach (var setting in Model.Settings) { <tr><td><strong>@setting.DisplayName</strong><br /><small>@setting.Key</small>@if (setting.RestartRequired) { <br /><small>Neustart erforderlich</small> }</td><td>@(setting.Secret ? (setting.IsConfigured ? "Konfiguriert" : "Nicht konfiguriert") : setting.ConfiguredValue ?? "—")</td><td>@(setting.Secret ? (setting.IsEffectivelyConfigured ? "Konfiguriert" : "Nicht konfiguriert") : setting.EffectiveValue ?? "—")</td><td>@setting.Source</td><td>@if (!setting.UiEditable) { <span>ReadOnly</span> } else if (setting.IsExternallyOverridden) { <strong>Extern überschrieben</strong> } else { <span>Editierbar</span> }</td><td>
-@if (setting.UiEditable && !setting.IsExternallyOverridden) { <form method="post" asp-page-handler="Update" class="aud-inline-form"><input type="hidden" name="Input.Key" value="@setting.Key" /><input type="hidden" name="Input.ConcurrencyVersion" value="@setting.ConcurrencyVersion" /><div class="input-group">
-<button class="btn btn-outline-secondary" type="reset" title="Eingabe zurücksetzen" aria-label="Eingabe für @setting.DisplayName zurücksetzen"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
-@if (setting.AllowedValues.Count > 0) { <select name="Input.Value" class="form-select" aria-label="Wert für @setting.DisplayName">@foreach (var choice in setting.AllowedValues) { <option value="@choice">@choice</option> }</select> } else { <input name="Input.Value" class="form-control" value="@(setting.Secret ? null : setting.ConfiguredValue ?? setting.EffectiveValue)" type="@(setting.Secret ? "password" : "text")" autocomplete="@(setting.Secret ? "new-password" : null)" aria-label="Wert für @setting.DisplayName" /> }
-<button class="btn btn-primary" type="submit" title="@((setting.Secret ? "Secret ersetzen" : "Speichern"))" aria-label="@((setting.Secret ? "Secret ersetzen" : "Speichern"))"><i class="bi bi-floppy-fill" aria-hidden="true"></i></button></div></form> }
-</td></tr> }
-</tbody></table></div>
+@{
+    ViewData["Title"] = "Einstellungen";
+    ViewData["SubmittedSetting"] = Model.HttpContext.Request.Method == "POST" && !ViewData.ModelState.IsValid ? Model.Input : null;
+}
+<h1>Einstellungen</h1>
+@if (Model.StatusMessage is not null) { <p class="status-message" role="status">@Model.StatusMessage</p> }
+<div asp-validation-summary="All" class="aud-validation-summary" role="alert"></div>
+<section class="aud-section mb-4" aria-labelledby="public-settings-heading">
+    <h2 id="public-settings-heading">Öffentliche Informationen</h2>
+    <p>Der Kontakt ist öffentlich sichtbar, sobald Name und E-Mail-Adresse hinterlegt sind. Die Datenschutzerklärung wird öffentlich auf der Datenschutzseite angezeigt. Leere Werte entfernen die jeweiligen Angaben.</p>
+    <p>Die Datenschutzerklärung muss vom Betreiber für seine konkrete Verarbeitung und Betriebsumgebung geprüft und ergänzt werden.</p>
+    <div class="table-responsive"><table class="table aud-table">
+        <thead><tr><th>Einstellung</th><th>Gespeicherter Wert</th><th>Wirksamer Wert</th><th>Quelle</th><th>Zustand</th><th>Ändern</th></tr></thead>
+        <tbody>@foreach (var setting in Model.Settings.Where(setting => setting.Category == "Öffentliche Informationen")) { <partial name="_SettingRow" model="setting" /> }</tbody>
+    </table></div>
+</section>
+<section aria-labelledby="other-settings-heading">
+    <h2 id="other-settings-heading">Weitere Einstellungen</h2>
+    <div class="table-responsive"><table class="table aud-table">
+        <thead><tr><th>Setting</th><th>Configured Value</th><th>Effective Value</th><th>Source</th><th>Zustand</th><th>Aktion</th></tr></thead>
+        <tbody>@foreach (var setting in Model.Settings.Where(setting => setting.Category != "Öffentliche Informationen")) { <partial name="_SettingRow" model="setting" /> }</tbody>
+    </table></div>
+</section>

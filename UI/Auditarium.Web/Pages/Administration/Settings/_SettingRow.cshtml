@@ -1,0 +1,29 @@
+@model Auditarium.Bll.Features.Administration.Settings.SettingDetails
+@using Auditarium.Bll.Settings
+@{
+    var submitted = ViewData["SubmittedSetting"] as Auditarium.Web.Pages.Administration.Settings.SettingInputModel;
+    var value = submitted?.Key == Model.Key ? submitted.Value : Model.ConfiguredValue ?? Model.EffectiveValue;
+    var privacy = Model.Key == SettingDefinitions.PrivacyNotice;
+}
+<tr>
+    <td><strong>@Model.DisplayName</strong><br /><small>@Model.Key</small>@if (Model.RestartRequired) { <br /><small>Neustart erforderlich</small> }</td>
+    <td class="aud-preserve-lines">@(Model.Secret ? (Model.IsConfigured ? "Konfiguriert" : "Nicht konfiguriert") : privacy ? (string.IsNullOrWhiteSpace(Model.ConfiguredValue) ? "Nicht hinterlegt" : "Hinterlegt") : Model.ConfiguredValue ?? "—")</td>
+    <td class="aud-preserve-lines">@(Model.Secret ? (Model.IsEffectivelyConfigured ? "Konfiguriert" : "Nicht konfiguriert") : privacy ? (string.IsNullOrWhiteSpace(Model.EffectiveValue) ? "Nicht hinterlegt" : "Hinterlegt") : Model.EffectiveValue ?? "—")</td>
+    <td>@Model.Source</td>
+    <td>@if (!Model.UiEditable) { <span>ReadOnly</span> } else if (Model.IsExternallyOverridden) { <strong>Extern überschrieben</strong> } else { <span>Editierbar</span> }</td>
+    <td>
+        @if (Model.UiEditable && !Model.IsExternallyOverridden)
+        {
+            <form method="post" asp-page-handler="Update" class="aud-inline-form">
+                <input type="hidden" name="Input.Key" value="@Model.Key" /><input type="hidden" name="Input.ConcurrencyVersion" value="@Model.ConcurrencyVersion" />
+                <div class="input-group">
+                    <button class="btn btn-outline-secondary" type="reset" title="Eingabe zurücksetzen" aria-label="Eingabe für @Model.DisplayName zurücksetzen"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
+                    @if (Model.AllowedValues.Count > 0) { <select name="Input.Value" class="form-select" aria-label="Wert für @Model.DisplayName">@foreach (var choice in Model.AllowedValues) { <option value="@choice" selected="@(choice == value)">@choice</option> }</select> }
+                    else if (privacy) { <textarea name="Input.Value" class="form-control" rows="6" maxlength="20000" aria-label="Wert für @Model.DisplayName">@value</textarea> }
+                    else { <input name="Input.Value" class="form-control" value="@(Model.Secret ? null : value)" type="@(Model.Secret ? "password" : "text")" autocomplete="@(Model.Secret ? "new-password" : null)" aria-label="Wert für @Model.DisplayName" /> }
+                    <button class="btn btn-primary" type="submit" title="@(Model.Secret ? "Secret ersetzen" : "Speichern")" aria-label="@(Model.Secret ? "Secret ersetzen" : "Speichern")"><i class="bi bi-floppy-fill" aria-hidden="true"></i></button>
+                </div>
+            </form>
+        }
+    </td>
+</tr>

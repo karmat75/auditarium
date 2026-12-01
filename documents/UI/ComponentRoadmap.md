@@ -5,9 +5,9 @@ Lebende **Bearbeitungsreihenfolge**, keine vollständige UI-Inventur und kein Er
 | Reihenfolge | Komponente | Zugehörige Seiten / Arbeitsbereiche zur Prüfung | Stand |
 | --- | --- | --- | --- |
 | Referenz | Audit Units | Übersicht/Tree Grid, Anlegen, Details, Bearbeiten, Aktionen | Abgeschlossen ([#78](https://github.com/karmat75/auditarium/issues/78)) |
-| 1 | Dokumente | Übersicht, Anlegen, Details, Bearbeiten, Aktionen | **Als Nächstes** |
-| 2 | Dokumentstruktur | Verschachtelte Elemente, Strukturansicht, Elementverwaltung und -bearbeitung | Geplant |
-| 3 | Kataloge und Versionen | Übersicht, Versionen, Details, Status/Freigabe | Geplant |
+| 1 | Dokumente | Übersicht, Anlegen, Details, Bearbeiten, Aktionen | Auf Arbeitsbranch überarbeitet |
+| 2 | Dokumentstruktur | Verschachtelte Elemente, Strukturansicht, Elementverwaltung und -bearbeitung | Auf Arbeitsbranch überarbeitet |
+| 3 | Kataloge und Versionen | Übersicht, Versionen, Details, Status/Freigabe | **Als Nächstes** |
 | 4 | Aussagen und Prüffragen | Aussagen, Fragen, Zuordnung, Bearbeitung | Geplant |
 | 5 | Audits | Übersicht, Anlegen, Details, Zuordnung, Status | Geplant |
 | 6 | Prüfungsdurchführung | Fragen/Antworten, Kommentare, Fortschritt, Abschluss | Geplant |

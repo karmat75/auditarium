@@ -1,0 +1,18 @@
+@page "/contact"
+@model Auditarium.Web.Pages.ContactModel
+@{ ViewData["Title"] = "Kontakt"; }
+<h1>Kontakt</h1>
+@if (Model.Contact is { } contact)
+{
+    var separator = contact.Email.LastIndexOf('@');
+    var mailto = "mailto:" + (separator < 0
+        ? Uri.EscapeDataString(contact.Email)
+        : Uri.EscapeDataString(contact.Email[..separator]) + "@" + Uri.EscapeDataString(contact.Email[(separator + 1)..]));
+    <section class="aud-section" aria-labelledby="contact-heading">
+        <h2 id="contact-heading">Ansprechpartner für diese Installation</h2>
+        <dl class="aud-detail-list">
+            <dt>Name oder Organisation</dt><dd>@contact.Name</dd>
+            <dt>E-Mail</dt><dd><a href="@mailto">@contact.Email</a></dd>
+        </dl>
+    </section>
+}

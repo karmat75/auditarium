@@ -69,7 +69,8 @@ app.Use(async (context, next) =>
 {
     var mustChangePassword = context.User.HasClaim(AuditariumAuthenticationSchemes.MustChangePasswordClaim, "true");
     var path = context.Request.Path;
-    if (mustChangePassword && !path.StartsWithSegments("/account/change-password") && !path.StartsWithSegments("/logout"))
+    if (mustChangePassword && !path.StartsWithSegments("/account/change-password") && !path.StartsWithSegments("/logout")
+        && !path.Equals("/components") && !path.Equals("/privacy") && !path.Equals("/contact"))
     {
         context.Response.Redirect("/account/change-password");
         return;
