@@ -22,7 +22,7 @@ internal sealed class DatabaseBootstrapper(AuditariumDbContext db, IPasswordHash
         var internalRole = await db.Roles.SingleAsync(role => role.RoleKey == "SYSTEM_INTERNAL", ct);
         // EF treats key value 0 as temporary for an added dependent. Insert the reserved actor mapping directly.
         if (!await db.UserRoles.AnyAsync(x => x.UserId == 0 && x.RoleId == internalRole.RoleId, ct))
-            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO auditarium.user_roles (user_id, role_id) VALUES ({0L}, {internalRole.RoleId})", ct);
+            await db.Database.ExecuteSqlAsync($"INSERT INTO auditarium.user_roles (user_id, role_id) VALUES ({0L}, {internalRole.RoleId})", ct);
         var systemAdmin = await db.Roles.SingleAsync(role => role.RoleKey == "SYSTEM_ADMIN", ct);
         var admin = await AdminAsync(local, ct);
         if (!await db.UserRoles.AnyAsync(x => x.UserId == admin.UserId && x.RoleId == systemAdmin.RoleId, ct)) db.UserRoles.Add(new UserRole { UserId = admin.UserId, RoleId = systemAdmin.RoleId });
@@ -56,14 +56,14 @@ internal sealed class DatabaseBootstrapper(AuditariumDbContext db, IPasswordHash
         {
             if (db.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer")
             {
-                await db.Database.ExecuteSqlInterpolatedAsync($"SET IDENTITY_INSERT auditarium.users ON; INSERT INTO auditarium.users (user_id, user_key, username, display_name, IsActive, concurrency_version) VALUES (0, {"SYSTEM"}, {"system"}, {"System"}, 0, 1); SET IDENTITY_INSERT auditarium.users OFF;", ct);
+                await db.Database.ExecuteSqlAsync($"SET IDENTITY_INSERT auditarium.users ON; INSERT INTO auditarium.users (user_id, user_key, username, display_name, IsActive, concurrency_version) VALUES (0, {"SYSTEM"}, {"system"}, {"System"}, 0, 1); SET IDENTITY_INSERT auditarium.users OFF;", ct);
             }
             else
             {
                 user = new User { UserKey = "SYSTEM", Username = "system", DisplayName = "System", IsActive = false };
                 db.Users.Add(user);
                 await db.SaveChangesAsync(ct);
-                await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE auditarium.users SET user_id = 0 WHERE user_key = {user.UserKey}", ct);
+                await db.Database.ExecuteSqlAsync($"UPDATE auditarium.users SET user_id = 0 WHERE user_key = {user.UserKey}", ct);
             }
             db.ChangeTracker.Clear();
         }

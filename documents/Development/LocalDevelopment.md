@@ -97,7 +97,7 @@ Web und API liegen ebenfalls auf <http://localhost:8081> und
 
 ## Windows + Visual Studio + native .NET + SQL Server LocalDB
 
-Voraussetzungen: Visual Studio mit .NET 10 SDK und SQL Server LocalDB.
+Voraussetzungen: Visual Studio mit .NET 11 SDK und SQL Server LocalDB.
 
 Einmalig die vollständigen Development-Beispiele kopieren:
 

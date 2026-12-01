@@ -21,7 +21,7 @@ als historische fachliche und technische Provenienz.
 
 | Bereich | Technologie |
 | --- | --- |
-| Runtime | .NET 10 / C# 14 |
+| Runtime | .NET 11 / C# 14 |
 | Web | ASP.NET Core Razor Pages |
 | API | ASP.NET Core HTTP API unter `/api/v1` |
 | Architektur | Strukturierter Monolith, CQRS mit Mediator |
